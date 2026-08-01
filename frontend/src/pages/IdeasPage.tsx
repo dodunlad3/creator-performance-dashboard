@@ -145,7 +145,7 @@ export default function IdeasPage() {
                           aria-label={`Delete ${idea.title}`}
                           className="rounded-md p-1.5 text-xs text-slate-400 hover:bg-panel-2 hover:text-rose-300"
                         >
-                          🗑
+                          ✕
                         </button>
                       </div>
                     </article>
