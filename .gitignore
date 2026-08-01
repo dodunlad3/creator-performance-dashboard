@@ -1,0 +1,29 @@
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+!**/.env.example
+
+# Build output
+backend/target/
+frontend/dist/
+frontend/coverage/
+
+# Dependencies
+node_modules/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local databases / dumps
+*.sql.backup
+pgdata/
