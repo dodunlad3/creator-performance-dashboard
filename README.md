@@ -246,6 +246,11 @@ The backend fails fast at startup if `JWT_SECRET` is missing or too short.
 4. In the app: **Settings → Connected accounts → Connect TikTok**, authorize, then
    **Sync from TikTok**.
 
+TikTok rejects `localhost` redirect URIs, so local development needs an HTTPS tunnel.
+On Windows, `scripts/connect-tiktok.ps1` automates the whole setup: it creates `.env`
+with generated secrets, prompts for your TikTok credentials, starts a free
+cloudflared tunnel and prints the exact redirect URI to paste into the portal.
+
 Until TikTok approves the app through their review process it runs in sandbox mode,
 where only test users added in the developer portal can authorize. The API provides
 views/likes/comments/shares per video and the current follower count; it does **not**
