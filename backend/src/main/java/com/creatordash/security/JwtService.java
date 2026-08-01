@@ -47,6 +47,33 @@ public class JwtService {
     }
 
     /**
+     * Short-lived signed state parameter for OAuth flows (e.g. TikTok connect),
+     * binding the callback to the initiating dashboard user.
+     */
+    public String generateStateToken(UUID userId) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(userId.toString())
+                .claim("purpose", "oauth_state")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(600)))
+                .signWith(key)
+                .compact();
+    }
+
+    /**
+     * @return claims of a valid state token, or null when invalid, expired or
+     * not an OAuth state token.
+     */
+    public Claims parseStateToken(String token) {
+        Claims claims = parseToken(token);
+        if (claims == null || !"oauth_state".equals(claims.get("purpose", String.class))) {
+            return null;
+        }
+        return claims;
+    }
+
+    /**
      * @return token claims, or null when the token is invalid or expired.
      */
     public Claims parseToken(String token) {

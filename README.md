@@ -15,9 +15,10 @@ or whether streaming actually grows my following faster than posting clips.
 
 This dashboard is my own source of truth: every stream, video, follower count and
 post-stream retrospective in one place, with analytics that answer the questions
-platforms don't. The first version uses deliberate manual entry (which also works for
-platforms with no public API); the service layer is structured so a platform API
-importer can be added later without reshaping the domain.
+platforms don't. Video stats and follower counts can be imported automatically from
+TikTok's official Display API; everything the API doesn't expose (livestream metrics,
+saves, per-video follower gains — and any other platform) is tracked through fast
+manual entry, so the dashboard is never blocked on an API.
 
 ## Screenshots
 
@@ -56,6 +57,11 @@ importer can be added later without reshaping the domain.
   performance by category/game, day of week, posting hour, hashtags and content format,
   plus a videos-vs-livestreams comparison. Groups with too few entries are explicitly
   flagged as low-sample so noise isn't mistaken for insight.
+- **TikTok import (optional)** — OAuth connect via TikTok's Display API, then one-click
+  sync of your public videos (views, likes, comments, shares, captions, hashtags) and a
+  daily follower snapshot. Imports upsert by TikTok video id and never overwrite
+  manual-only fields. OAuth tokens are stored AES-GCM encrypted and can be revoked
+  from Settings.
 - **Settings & data** — profile, default platform, time zone, CSV export, one-click
   demo data load/clear, and confirmation dialogs before destructive actions.
 
@@ -225,8 +231,25 @@ All configuration is environment-driven; nothing sensitive is committed.
 | `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL` | backend (optional) | Token lifetimes (ISO-8601 durations) |
 | `CORS_ALLOWED_ORIGINS` | backend (optional) | Comma-separated allowed origins |
 | `VITE_API_URL` | frontend (optional) | API base URL; empty = same origin |
+| `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` | backend (optional) | TikTok developer app credentials; blank = integration disabled |
+| `TIKTOK_REDIRECT_URI` / `TIKTOK_FRONTEND_REDIRECT` | backend (optional) | OAuth callback URL and post-connect redirect |
 
 The backend fails fast at startup if `JWT_SECRET` is missing or too short.
+
+### TikTok import setup (optional)
+
+1. Create an app at [developers.tiktok.com](https://developers.tiktok.com) and add the
+   **Login Kit** and **Display API** products with scopes `user.info.basic`,
+   `user.info.stats` and `video.list`.
+2. Register the redirect URI (`http://localhost:8080/api/v1/tiktok/callback` for local use).
+3. Put the client key/secret in your `.env` and restart the backend.
+4. In the app: **Settings → Connected accounts → Connect TikTok**, authorize, then
+   **Sync from TikTok**.
+
+Until TikTok approves the app through their review process it runs in sandbox mode,
+where only test users added in the developer portal can authorize. The API provides
+views/likes/comments/shares per video and the current follower count; it does **not**
+expose livestream analytics, saves or per-video follower gains — those stay manual.
 
 ### Demo data
 
@@ -271,6 +294,7 @@ group live in [docs/api-examples.md](docs/api-examples.md).
 │       ├── review/        # post-stream retrospectives
 │       ├── follower/      # follower snapshots
 │       ├── analytics/     # aggregations for dashboard & analytics pages
+│       ├── tiktok/        # TikTok Display API OAuth + stats import
 │       ├── data/          # demo seeding + CSV export
 │       ├── security/      # JWT service, auth filter, principal
 │       ├── config/        # security, CORS, OpenAPI, typed properties
@@ -302,8 +326,13 @@ group live in [docs/api-examples.md](docs/api-examples.md).
 
 ## Current limitations
 
-- Stats are entered manually — there is no TikTok/YouTube/Twitch API integration yet,
-  so numbers are snapshots, not live data.
+- The TikTok import covers what the Display API exposes: video views/likes/comments/
+  shares and the current follower count. Livestream analytics, saves and per-video
+  follower gains have no public API and stay manual, as do other platforms
+  (YouTube/Twitch importers would follow the same pattern).
+- A fresh TikTok developer app runs in sandbox mode until it passes TikTok's app
+  review, so only registered test users can authorize it.
+- Sync is on-demand from Settings; there is no background scheduler yet.
 - Single-user focus: no roles, teams or sharing.
 - Analytics aggregates in the service layer; at much larger data volumes these should
   move into SQL aggregate queries.
@@ -314,8 +343,8 @@ group live in [docs/api-examples.md](docs/api-examples.md).
 
 ## Future improvements
 
-- Platform API importers (the service layer is already shaped for an external
-  data source per platform).
+- Scheduled background TikTok syncs (daily follower snapshots without opening the app).
+- YouTube/Twitch importers following the same `tiktok/` module pattern.
 - Password reset via email, and account deletion.
 - Route-based code splitting and a PWA shell for mobile.
 - Drag-and-drop kanban with optimistic updates.

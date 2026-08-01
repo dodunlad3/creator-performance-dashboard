@@ -255,6 +255,19 @@ export interface VideosVsStreams {
   lowSample: boolean;
 }
 
+export interface TikTokStatus {
+  configured: boolean;
+  connected: boolean;
+  tiktokDisplayName: string | null;
+  lastSyncAt: string | null;
+}
+
+export interface TikTokSyncResult {
+  videosCreated: number;
+  videosUpdated: number;
+  followerCount: number | null;
+}
+
 export interface ApiErrorBody {
   status: number;
   error: string;

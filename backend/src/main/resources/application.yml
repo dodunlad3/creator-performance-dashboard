@@ -26,6 +26,13 @@ app:
     refresh-token-ttl: ${JWT_REFRESH_TTL:P14D}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  tiktok:
+    # Optional: TikTok Display API integration (developers.tiktok.com).
+    # Leave blank to keep the integration disabled; the app works fully without it.
+    client-key: ${TIKTOK_CLIENT_KEY:}
+    client-secret: ${TIKTOK_CLIENT_SECRET:}
+    redirect-uri: ${TIKTOK_REDIRECT_URI:http://localhost:8080/api/v1/tiktok/callback}
+    frontend-redirect: ${TIKTOK_FRONTEND_REDIRECT:http://localhost:5173/settings}
 
 springdoc:
   swagger-ui:

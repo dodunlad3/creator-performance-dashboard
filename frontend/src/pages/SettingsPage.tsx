@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/client';
-import { dataApi, followerApi, userApi } from '../api/endpoints';
+import { dataApi, followerApi, tiktokApi, userApi } from '../api/endpoints';
 import type { Platform } from '../api/types';
 import { PLATFORMS } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -38,8 +39,53 @@ export default function SettingsPage() {
   const [followerCount, setFollowerCount] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmSeed, setConfirmSeed] = useState(false);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const snapshots = useQuery({ queryKey: ['followers'], queryFn: followerApi.list });
+  const tiktokStatus = useQuery({ queryKey: ['tiktok', 'status'], queryFn: tiktokApi.status });
+
+  // TikTok redirects back here with ?tiktok=connected after a successful OAuth flow.
+  useEffect(() => {
+    if (searchParams.get('tiktok') === 'connected') {
+      toast.success('TikTok account connected');
+      queryClient.invalidateQueries({ queryKey: ['tiktok'] });
+      setSearchParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const connectTikTok = async () => {
+    try {
+      const { authorizationUrl } = await tiktokApi.connectUrl();
+      window.location.href = authorizationUrl;
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not start the TikTok connection');
+    }
+  };
+
+  const syncTikTok = useMutation({
+    mutationFn: tiktokApi.sync,
+    onSuccess: (result) => {
+      toast.success(
+        `Imported ${result.videosCreated} new and updated ${result.videosUpdated} videos` +
+          (result.followerCount != null ? ` · ${result.followerCount.toLocaleString()} followers` : ''),
+      );
+      queryClient.invalidateQueries();
+    },
+    onError: (err) =>
+      toast.error(err instanceof ApiError ? err.message : 'TikTok sync failed'),
+  });
+
+  const disconnectTikTok = useMutation({
+    mutationFn: tiktokApi.disconnect,
+    onSuccess: () => {
+      toast.success('TikTok account disconnected');
+      setConfirmDisconnect(false);
+      queryClient.invalidateQueries({ queryKey: ['tiktok'] });
+    },
+    onError: () => toast.error('Could not disconnect the TikTok account'),
+  });
 
   const invalidateAll = () => queryClient.invalidateQueries();
 
@@ -146,6 +192,55 @@ export default function SettingsPage() {
       </Card>
 
       <Card>
+        <h2 className="mb-1 text-base font-semibold text-slate-100">Connected accounts</h2>
+        {tiktokStatus.isPending ? (
+          <Spinner />
+        ) : !tiktokStatus.data?.configured ? (
+          <p className="text-sm text-slate-400">
+            TikTok import is available when the server is configured with a TikTok developer app
+            (set <code className="text-slate-300">TIKTOK_CLIENT_KEY</code> and{' '}
+            <code className="text-slate-300">TIKTOK_CLIENT_SECRET</code>). Until then, entries are
+            manual — see the README for setup steps.
+          </p>
+        ) : tiktokStatus.data.connected ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-slate-400">
+              Connected as{' '}
+              <span className="text-slate-200">
+                {tiktokStatus.data.tiktokDisplayName ?? 'TikTok account'}
+              </span>
+              {tiktokStatus.data.lastSyncAt && (
+                <> · last synced {new Date(tiktokStatus.data.lastSyncAt).toLocaleString()}</>
+              )}
+            </p>
+            <p className="text-xs text-slate-500">
+              Sync imports your public videos (views, likes, comments, shares) and today's follower
+              count. Saves, per-video follower gains and livestream stats stay manual — TikTok's
+              API doesn't expose them.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => syncTikTok.mutate()} disabled={syncTikTok.isPending}>
+                {syncTikTok.isPending ? 'Syncing…' : 'Sync from TikTok'}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirmDisconnect(true)}>
+                Disconnect
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-slate-400">
+              Connect your TikTok account to auto-import video stats and follower counts via the
+              official Display API. You'll be sent to TikTok to authorize read-only access.
+            </p>
+            <div>
+              <Button onClick={connectTikTok}>Connect TikTok</Button>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      <Card>
         <h2 className="mb-1 text-base font-semibold text-slate-100">Follower snapshots</h2>
         <p className="mb-4 text-sm text-slate-400">
           Record your follower count regularly — growth charts are built from these snapshots.
@@ -227,6 +322,15 @@ export default function SettingsPage() {
         onConfirm={() => seedMutation.mutate()}
         onCancel={() => setConfirmSeed(false)}
         busy={seedMutation.isPending}
+      />
+      <ConfirmDialog
+        open={confirmDisconnect}
+        title="Disconnect TikTok?"
+        message="The stored TikTok tokens are revoked and deleted. Videos already imported stay in your dashboard."
+        confirmLabel="Disconnect"
+        onConfirm={() => disconnectTikTok.mutate()}
+        onCancel={() => setConfirmDisconnect(false)}
+        busy={disconnectTikTok.isPending}
       />
       <ConfirmDialog
         open={confirmClear}

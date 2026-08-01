@@ -15,6 +15,8 @@ import type {
   StreamReview,
   StreamReviewInput,
   StreamViewersPoint,
+  TikTokStatus,
+  TikTokSyncResult,
   TimeSeriesPoint,
   UserProfile,
   Video,
@@ -123,6 +125,13 @@ export const analyticsApi = {
     http.get<FormatSummary[]>(`${V1}/analytics/formats${query({ from, to })}`),
   videosVsStreams: (from: string, to: string) =>
     http.get<VideosVsStreams>(`${V1}/analytics/videos-vs-streams${query({ from, to })}`),
+};
+
+export const tiktokApi = {
+  status: () => http.get<TikTokStatus>(`${V1}/tiktok/status`),
+  connectUrl: () => http.get<{ authorizationUrl: string }>(`${V1}/tiktok/connect`),
+  sync: () => http.post<TikTokSyncResult>(`${V1}/tiktok/sync`),
+  disconnect: () => http.delete<void>(`${V1}/tiktok`),
 };
 
 export const dataApi = {

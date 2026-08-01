@@ -144,6 +144,23 @@ curl -s "http://localhost:8080/api/v1/analytics/summary?from=2026-07-01&to=2026-
 #   /analytics/videos-vs-streams
 ```
 
+## TikTok integration
+
+```bash
+# Connection status (configured = server has developer app credentials)
+curl -s http://localhost:8080/api/v1/tiktok/status -H "Authorization: Bearer $TOKEN"
+
+# Start the OAuth flow: open the returned authorizationUrl in a browser
+curl -s http://localhost:8080/api/v1/tiktok/connect -H "Authorization: Bearer $TOKEN"
+
+# Import video stats + today's follower count
+curl -s -X POST http://localhost:8080/api/v1/tiktok/sync -H "Authorization: Bearer $TOKEN"
+# → {"videosCreated":12,"videosUpdated":6,"followerCount":2450}
+
+# Disconnect and revoke the stored tokens
+curl -s -X DELETE http://localhost:8080/api/v1/tiktok -H "Authorization: Bearer $TOKEN"
+```
+
 ## Data management
 
 ```bash

@@ -68,6 +68,10 @@ public class Video {
     @Column(name = "is_demo", nullable = false)
     private boolean demo;
 
+    /** TikTok video id when this row was imported via the Display API. */
+    @Column(name = "external_id")
+    private String externalId;
+
     @ElementCollection
     @CollectionTable(name = "video_hashtags", joinColumns = @JoinColumn(name = "video_id"))
     @Column(name = "hashtag")
@@ -233,6 +237,14 @@ public class Video {
 
     public void setDemo(boolean demo) {
         this.demo = demo;
+    }
+
+    public String getExternalId() {
+        return externalId;
+    }
+
+    public void setExternalId(String externalId) {
+        this.externalId = externalId;
     }
 
     public Set<String> getHashtags() {

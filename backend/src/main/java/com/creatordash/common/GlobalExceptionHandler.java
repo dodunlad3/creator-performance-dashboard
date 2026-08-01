@@ -65,6 +65,13 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "Access denied", request);
     }
 
+    @ExceptionHandler(com.creatordash.tiktok.TikTokApiException.class)
+    public ResponseEntity<ApiError> handleTikTok(com.creatordash.tiktok.TikTokApiException ex,
+                                                 HttpServletRequest request) {
+        log.warn("TikTok API failure on {}: {}", request.getRequestURI(), ex.getMessage());
+        return build(HttpStatus.BAD_GATEWAY, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), ex);
