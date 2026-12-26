@@ -202,7 +202,7 @@ export default function VideosPage() {
 
       <Modal title="Add video" open={formOpen} onClose={() => setFormOpen(false)} wide>
         <VideoForm
-          defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'}
+          defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'} timeZone={user?.timeZone}
           onSubmit={handleCreate}
           onCancel={() => setFormOpen(false)}
         />
@@ -212,7 +212,7 @@ export default function VideosPage() {
         {editing && (
           <VideoForm
             initial={editing}
-            defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'}
+            defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'} timeZone={user?.timeZone}
             onSubmit={handleUpdate}
             onCancel={() => setEditing(null)}
           />

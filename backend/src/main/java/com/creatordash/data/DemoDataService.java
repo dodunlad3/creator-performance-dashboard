@@ -9,17 +9,19 @@ import com.creatordash.idea.IdeaPriority;
 import com.creatordash.idea.IdeaStatus;
 import com.creatordash.livestream.Livestream;
 import com.creatordash.livestream.LivestreamRepository;
+import com.creatordash.user.UserService;
 import com.creatordash.video.Video;
 import com.creatordash.video.VideoRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,25 +37,32 @@ public class DemoDataService {
     private final LivestreamRepository livestreamRepository;
     private final ContentIdeaRepository ideaRepository;
     private final FollowerSnapshotRepository snapshotRepository;
+    private final UserService userService;
 
     public DemoDataService(VideoRepository videoRepository,
                            LivestreamRepository livestreamRepository,
                            ContentIdeaRepository ideaRepository,
-                           FollowerSnapshotRepository snapshotRepository) {
+                           FollowerSnapshotRepository snapshotRepository,
+                           UserService userService) {
         this.videoRepository = videoRepository;
         this.livestreamRepository = livestreamRepository;
         this.ideaRepository = ideaRepository;
         this.snapshotRepository = snapshotRepository;
+        this.userService = userService;
     }
 
     @Transactional
     public void seed(UUID userId) {
         clear(userId);
         Random random = new Random(42);
-        LocalDate today = LocalDate.now();
+        // Hibernate runs inserts before deletes, so push the deletes out first or
+        // re-seeding violates the one-snapshot-per-day constraint.
+        snapshotRepository.flush();
+        ZoneId zone = userService.zoneOf(userService.getUser(userId));
+        LocalDate today = LocalDate.now(zone);
         seedFollowers(userId, today, random);
         seedStreams(userId, today, random);
-        seedVideos(userId, today, random);
+        seedVideos(userId, today, zone, random);
         seedIdeas(userId, today);
     }
 
@@ -66,9 +75,16 @@ public class DemoDataService {
     }
 
     private void seedFollowers(UUID userId, LocalDate today, Random random) {
+        // Only real snapshots are left at this point; never replace them.
+        Set<LocalDate> realDates = snapshotRepository.findAllByUserIdOrderBySnapshotDateAsc(userId).stream()
+                .map(FollowerSnapshot::getSnapshotDate)
+                .collect(Collectors.toSet());
         int followers = 1240;
         for (int daysAgo = 60; daysAgo >= 0; daysAgo -= 2) {
             followers += 15 + random.nextInt(45);
+            if (realDates.contains(today.minusDays(daysAgo))) {
+                continue;
+            }
             FollowerSnapshot snapshot =
                     new FollowerSnapshot(userId, today.minusDays(daysAgo), followers);
             snapshot.setDemo(true);
@@ -144,7 +160,7 @@ public class DemoDataService {
         }
     }
 
-    private void seedVideos(UUID userId, LocalDate today, Random random) {
+    private void seedVideos(UUID userId, LocalDate today, ZoneId zone, Random random) {
         record VideoSeed(int daysAgo, int hour, String title, String category, String game,
                          int durationSeconds, Set<String> hashtags) {
         }
@@ -191,7 +207,7 @@ public class DemoDataService {
             video.setTitle(seed.title());
             video.setPlatform(Platform.TIKTOK);
             Instant publishedAt = today.minusDays(seed.daysAgo())
-                    .atTime(seed.hour(), 15).toInstant(ZoneOffset.UTC);
+                    .atTime(seed.hour(), 15).atZone(zone).toInstant();
             video.setPublishedAt(publishedAt);
             video.setContentCategory(seed.category());
             video.setGame(seed.game());

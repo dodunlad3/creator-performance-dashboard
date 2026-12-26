@@ -33,6 +33,7 @@ public class TikTokSyncService {
 
     private static final Pattern HASHTAG_PATTERN = Pattern.compile("#([\\p{L}\\p{N}_]+)");
     private static final int MAX_PAGES = 25;
+    private static final int MAX_HASHTAG_LENGTH = 80;
 
     private final TikTokApi tikTokApi;
     private final TikTokConnectionService connectionService;
@@ -52,7 +53,11 @@ public class TikTokSyncService {
         this.userService = userService;
     }
 
-    @Transactional
+    /**
+     * A TikTok failure part-way through keeps what was already imported and, more
+     * importantly, any refreshed OAuth tokens: TikTok may have retired the old ones.
+     */
+    @Transactional(noRollbackFor = TikTokApiException.class)
     public SyncResultResponse sync(UUID userId) {
         TikTokConnection connection = connectionService.getConnection(userId);
         String accessToken = connectionService.validAccessToken(connection);
@@ -123,7 +128,11 @@ public class TikTokSyncService {
         LinkedHashSet<String> hashtags = new LinkedHashSet<>();
         Matcher matcher = HASHTAG_PATTERN.matcher(text);
         while (matcher.find()) {
-            hashtags.add(matcher.group(1).toLowerCase());
+            String hashtag = matcher.group(1).toLowerCase();
+            // Longer tags don't fit the column; the caption still has them in full.
+            if (hashtag.length() <= MAX_HASHTAG_LENGTH) {
+                hashtags.add(hashtag);
+            }
         }
         return hashtags;
     }
@@ -131,7 +140,7 @@ public class TikTokSyncService {
     private void recordFollowerSnapshot(UUID userId, LocalDate date, int followerCount) {
         FollowerSnapshot snapshot = snapshotRepository.findByUserIdAndSnapshotDate(userId, date)
                 .orElseGet(() -> snapshotRepository.save(new FollowerSnapshot(userId, date, followerCount)));
-        snapshot.setFollowerCount(followerCount);
+        snapshot.recordCount(followerCount);
     }
 
     private String firstNonBlank(String... values) {

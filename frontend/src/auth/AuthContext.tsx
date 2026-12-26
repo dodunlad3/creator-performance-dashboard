@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { refreshSession, tokenStore } from '../api/client';
+import { refreshSession, setSessionExpiredHandler, tokenStore } from '../api/client';
 import { authApi } from '../api/endpoints';
 import type { UserProfile } from '../api/types';
+import { browserTimeZone } from '../lib/dateRange';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -18,6 +19,11 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [initializing, setInitializing] = useState(true);
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => setUser(null));
+    return () => setSessionExpiredHandler(null);
+  }, []);
 
   // Restore the session from the stored refresh token on first load.
   useEffect(() => {
@@ -46,7 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (email: string, password: string, displayName: string) => {
-    const auth = await authApi.register({ email, password, displayName });
+    const auth = await authApi.register({
+      email,
+      password,
+      displayName,
+      timeZone: browserTimeZone(),
+    });
     tokenStore.setSession(auth);
     setUser(auth.user);
   }, []);

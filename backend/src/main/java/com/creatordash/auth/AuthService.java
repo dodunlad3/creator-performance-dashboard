@@ -14,7 +14,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -51,6 +53,7 @@ public class AuthService {
             throw new ConflictException("An account with this email already exists");
         }
         User user = new User(email, passwordEncoder.encode(request.password()), request.displayName().trim());
+        user.setTimeZone(zoneOrUtc(request.timeZone()));
         userRepository.save(user);
         return issueTokens(user);
     }
@@ -76,7 +79,9 @@ public class AuthService {
         if (!stored.isActive(Instant.now())) {
             throw new UnauthorizedException("Refresh token is expired or revoked");
         }
-        stored.revoke();
+        if (refreshTokenRepository.consume(stored.getTokenHash()) == 0) {
+            throw new UnauthorizedException("Refresh token is expired or revoked");
+        }
         User user = userRepository.findById(stored.getUserId())
                 .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
         return issueTokens(user);
@@ -95,6 +100,18 @@ public class AuthService {
                 hash(refreshValue),
                 Instant.now().plus(jwtProperties.refreshTokenTtl())));
         return new AuthResponse(accessToken, refreshValue, UserResponse.from(user));
+    }
+
+    /** The browser reports its zone at sign-up; an unknown one must not block registration. */
+    private static String zoneOrUtc(String timeZone) {
+        if (timeZone == null || timeZone.isBlank()) {
+            return "UTC";
+        }
+        try {
+            return ZoneId.of(timeZone).getId();
+        } catch (DateTimeException ex) {
+            return "UTC";
+        }
     }
 
     private String generateOpaqueToken() {

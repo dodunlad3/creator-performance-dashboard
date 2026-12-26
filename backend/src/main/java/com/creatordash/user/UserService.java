@@ -1,5 +1,6 @@
 package com.creatordash.user;
 
+import com.creatordash.common.exception.BadRequestException;
 import com.creatordash.common.exception.NotFoundException;
 import com.creatordash.user.dto.UpdateProfileRequest;
 import com.creatordash.user.dto.UserResponse;
@@ -49,7 +50,7 @@ public class UserService {
         try {
             return ZoneId.of(timeZone).getId();
         } catch (DateTimeException ex) {
-            throw new IllegalArgumentException("Unknown time zone: " + timeZone);
+            throw new BadRequestException("Unknown time zone: " + timeZone);
         }
     }
 }

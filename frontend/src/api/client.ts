@@ -49,8 +49,35 @@ async function rawRequest(path: string, init: RequestInit): Promise<Response> {
   return fetch(`${BASE}${path}`, { ...init, headers });
 }
 
-/** Exchanges the stored refresh token for a new session. Throws when not possible. */
-export async function refreshSession(): Promise<AuthResponse> {
+let onSessionExpired: (() => void) | null = null;
+
+/** Called when the server rejects the refresh token, so the UI can go back to sign-in. */
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+  onSessionExpired = handler;
+}
+
+let pendingRefresh: Promise<AuthResponse> | null = null;
+
+/**
+ * Exchanges the stored refresh token for a new session. Throws when not possible.
+ *
+ * Refresh tokens are single-use, so callers in this tab share one request, and
+ * tabs (which share localStorage) take turns through a Web Lock.
+ */
+export function refreshSession(): Promise<AuthResponse> {
+  pendingRefresh ??= withRefreshLock(requestRefresh).finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+async function withRefreshLock(run: () => Promise<AuthResponse>): Promise<AuthResponse> {
+  // Web Locks are missing on plain-http origins other than localhost.
+  if (!navigator.locks) return run();
+  return navigator.locks.request(REFRESH_KEY, run);
+}
+
+async function requestRefresh(): Promise<AuthResponse> {
   const refreshToken = tokenStore.refreshToken();
   if (!refreshToken) throw new ApiError(401, 'Not signed in');
   const response = await fetch(`${BASE}/api/v1/auth/refresh`, {
@@ -59,7 +86,11 @@ export async function refreshSession(): Promise<AuthResponse> {
     body: JSON.stringify({ refreshToken }),
   });
   if (!response.ok) {
-    tokenStore.clear();
+    // Only a rejected token ends the session; a server hiccup should not sign anyone out.
+    if (response.status === 401) {
+      tokenStore.clear();
+      onSessionExpired?.();
+    }
     throw await parseError(response);
   }
   const auth = (await response.json()) as AuthResponse;
@@ -72,9 +103,11 @@ export async function refreshSession(): Promise<AuthResponse> {
  * expired access token.
  */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const tokenUsed = accessToken;
   let response = await rawRequest(path, init);
   if (response.status === 401 && tokenStore.refreshToken()) {
-    await refreshSession();
+    // Another request may have refreshed while this one was in flight.
+    if (accessToken === tokenUsed) await refreshSession();
     response = await rawRequest(path, init);
   }
   if (!response.ok) throw await parseError(response);

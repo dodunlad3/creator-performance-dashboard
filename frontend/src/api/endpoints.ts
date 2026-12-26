@@ -36,7 +36,7 @@ function query(params: Record<string, string | number | undefined | null>): stri
 }
 
 export const authApi = {
-  register: (body: { email: string; password: string; displayName: string }) =>
+  register: (body: { email: string; password: string; displayName: string; timeZone?: string }) =>
     http.post<AuthResponse>(`${V1}/auth/register`, body),
   login: (body: { email: string; password: string }) =>
     http.post<AuthResponse>(`${V1}/auth/login`, body),

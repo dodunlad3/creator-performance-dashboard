@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { analyticsApi } from '../api/endpoints';
+import { useAuth } from '../auth/AuthContext';
 import RangePicker from '../components/RangePicker';
 import { Badge, Card, EmptyState, ErrorState, KpiCard, Spinner } from '../components/ui';
 import { formatMinutes } from '../lib/calc';
@@ -19,8 +20,9 @@ import type { DateRange, RangePreset } from '../lib/dateRange';
 import { formatDate, formatNumber, formatPercent, percentChange } from '../lib/format';
 
 export default function DashboardPage() {
+  const timeZone = useAuth().user?.timeZone;
   const [preset, setPreset] = useState<RangePreset>('30d');
-  const [range, setRange] = useState<DateRange>(() => rangeForPreset('30d'));
+  const [range, setRange] = useState<DateRange>(() => rangeForPreset('30d', timeZone));
 
   const summaryQuery = useQuery({
     queryKey: ['analytics', 'summary', range],
@@ -59,7 +61,7 @@ export default function DashboardPage() {
             {formatDate(range.from)} – {formatDate(range.to)}
           </p>
         </div>
-        <RangePicker
+        <RangePicker timeZone={timeZone}
           preset={preset}
           range={range}
           onChange={(nextPreset, nextRange) => {

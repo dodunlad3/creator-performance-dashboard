@@ -5,10 +5,11 @@ import { Input } from './ui';
 interface RangePickerProps {
   preset: RangePreset;
   range: DateRange;
+  timeZone?: string;
   onChange: (preset: RangePreset, range: DateRange) => void;
 }
 
-export default function RangePicker({ preset, range, onChange }: RangePickerProps) {
+export default function RangePicker({ preset, range, timeZone, onChange }: RangePickerProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div role="group" aria-label="Date range" className="flex rounded-lg border border-edge bg-panel p-0.5">
@@ -17,7 +18,7 @@ export default function RangePicker({ preset, range, onChange }: RangePickerProp
             key={key}
             aria-pressed={preset === key}
             onClick={() =>
-              onChange(key, key === 'custom' ? range : rangeForPreset(key))
+              onChange(key, key === 'custom' ? range : rangeForPreset(key, timeZone))
             }
             className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
               preset === key

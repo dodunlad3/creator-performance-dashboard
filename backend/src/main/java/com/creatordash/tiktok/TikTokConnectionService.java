@@ -83,7 +83,12 @@ public class TikTokConnectionService {
             // Display name is cosmetic; the connection is still valid without it.
         }
         connectionRepository.save(connection);
-        return properties.frontendRedirect() + "?tiktok=connected";
+        return callbackRedirect("connected");
+    }
+
+    /** Frontend URL carrying the outcome of the OAuth flow: connected, denied or error. */
+    public String callbackRedirect(String outcome) {
+        return properties.frontendRedirect() + "?tiktok=" + outcome;
     }
 
     @Transactional
@@ -101,7 +106,7 @@ public class TikTokConnectionService {
     }
 
     /** Returns a currently valid (refreshing when necessary) decrypted access token. */
-    @Transactional
+    @Transactional(noRollbackFor = TikTokApiException.class)
     public String validAccessToken(TikTokConnection connection) {
         if (connection.getAccessTokenExpiresAt().isAfter(Instant.now().plusSeconds(60))) {
             return tokenEncryptor.decrypt(connection.getAccessToken());

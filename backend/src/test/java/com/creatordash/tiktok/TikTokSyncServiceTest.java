@@ -76,6 +76,7 @@ class TikTokSyncServiceTest {
         assertThat(TikTokSyncService.extractHashtags("ranked pain #Brawlhalla #gaming #brawlhalla #fyp!"))
                 .containsExactly("brawlhalla", "gaming", "fyp");
         assertThat(TikTokSyncService.extractHashtags("no hashtags here")).isEmpty();
+        assertThat(TikTokSyncService.extractHashtags("#fyp #" + "a".repeat(81))).containsExactly("fyp");
     }
 
     @Test

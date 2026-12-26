@@ -66,8 +66,10 @@ public class FollowerSnapshot {
         return followerCount;
     }
 
-    public void setFollowerCount(Integer followerCount) {
+    /** Records a real count; the row stops being demo data so clearing demos keeps it. */
+    public void recordCount(Integer followerCount) {
         this.followerCount = followerCount;
+        this.demo = false;
     }
 
     public boolean isDemo() {
