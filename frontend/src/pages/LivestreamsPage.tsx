@@ -184,7 +184,7 @@ export default function LivestreamsPage() {
 
       <Modal title="Add livestream" open={formOpen} onClose={() => setFormOpen(false)} wide>
         <LivestreamForm
-          defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'}
+          defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'} timeZone={user?.timeZone}
           onSubmit={handleCreate}
           onCancel={() => setFormOpen(false)}
         />
@@ -194,7 +194,7 @@ export default function LivestreamsPage() {
         {editing && (
           <LivestreamForm
             initial={editing}
-            defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'}
+            defaultPlatform={user?.defaultPlatform ?? 'TIKTOK'} timeZone={user?.timeZone}
             onSubmit={handleUpdate}
             onCancel={() => setEditing(null)}
           />

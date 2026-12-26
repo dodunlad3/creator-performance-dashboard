@@ -5,20 +5,22 @@ import type { Platform, Video, VideoInput } from '../api/types';
 import { PLATFORMS } from '../api/types';
 import { engagementCount, engagementRate } from '../lib/calc';
 import { formatPercent } from '../lib/format';
+import { nowInZone } from '../lib/dateRange';
 import { Button, Field, Input, Select, Textarea } from './ui';
 
 interface VideoFormProps {
   initial?: Video;
   defaultPlatform: Platform;
+  timeZone?: string;
   onSubmit: (input: VideoInput) => Promise<void>;
   onCancel: () => void;
 }
 
-export default function VideoForm({ initial, defaultPlatform, onSubmit, onCancel }: VideoFormProps) {
+export default function VideoForm({ initial, defaultPlatform, timeZone, onSubmit, onCancel }: VideoFormProps) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [platform, setPlatform] = useState<Platform>(initial?.platform ?? defaultPlatform);
   const [publishedAt, setPublishedAt] = useState(
-    initial?.publishedAt?.slice(0, 16) ?? new Date().toISOString().slice(0, 16),
+    initial?.publishedAt?.slice(0, 16) ?? nowInZone(timeZone),
   );
   const [contentCategory, setContentCategory] = useState(initial?.contentCategory ?? '');
   const [game, setGame] = useState(initial?.game ?? '');
@@ -108,7 +110,7 @@ export default function VideoForm({ initial, defaultPlatform, onSubmit, onCancel
           label="Published"
           htmlFor="v-published"
           required
-          hint="In your local time zone."
+          hint={`In your profile's time zone${timeZone ? ` (${timeZone})` : ''}.`}
           error={fieldErrors.publishedAt}
         >
           <Input

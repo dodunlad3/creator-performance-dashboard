@@ -30,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith(BEARER_PREFIX)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
-            Claims claims = jwtService.parseToken(header.substring(BEARER_PREFIX.length()));
+            Claims claims = jwtService.parseAccessToken(header.substring(BEARER_PREFIX.length()));
             if (claims != null) {
                 UserPrincipal principal = new UserPrincipal(
                         UUID.fromString(claims.getSubject()),

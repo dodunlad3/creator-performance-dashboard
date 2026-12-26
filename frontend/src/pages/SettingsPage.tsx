@@ -9,6 +9,7 @@ import { PLATFORMS } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { useToast } from '../components/Toast';
 import { Button, Card, ConfirmDialog, Field, Input, Select, Spinner } from '../components/ui';
+import { browserTimeZone, todayInZone } from '../lib/dateRange';
 import { formatDate, formatNumber } from '../lib/format';
 
 const COMMON_TIMEZONES = [
@@ -35,7 +36,7 @@ export default function SettingsPage() {
   const [timeZone, setTimeZone] = useState(user?.timeZone ?? 'UTC');
   const [savingProfile, setSavingProfile] = useState(false);
 
-  const [snapshotDate, setSnapshotDate] = useState(new Date().toISOString().slice(0, 10));
+  const [snapshotDate, setSnapshotDate] = useState(todayInZone(user?.timeZone));
   const [followerCount, setFollowerCount] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmSeed, setConfirmSeed] = useState(false);
@@ -45,13 +46,19 @@ export default function SettingsPage() {
   const snapshots = useQuery({ queryKey: ['followers'], queryFn: followerApi.list });
   const tiktokStatus = useQuery({ queryKey: ['tiktok', 'status'], queryFn: tiktokApi.status });
 
-  // TikTok redirects back here with ?tiktok=connected after a successful OAuth flow.
+  // TikTok redirects back here with ?tiktok=connected (or denied / error) after the OAuth flow.
   useEffect(() => {
-    if (searchParams.get('tiktok') === 'connected') {
+    const outcome = searchParams.get('tiktok');
+    if (!outcome) return;
+    if (outcome === 'connected') {
       toast.success('TikTok account connected');
       queryClient.invalidateQueries({ queryKey: ['tiktok'] });
-      setSearchParams({}, { replace: true });
+    } else if (outcome === 'denied') {
+      toast.error('TikTok was not connected because access was declined');
+    } else {
+      toast.error('TikTok could not be connected. Please try again.');
     }
+    setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
@@ -175,8 +182,7 @@ export default function SettingsPage() {
             hint="Used to bucket analytics by day and posting hour."
           >
             <Select id="set-tz" value={timeZone} onChange={(e) => setTimeZone(e.target.value)}>
-              {!COMMON_TIMEZONES.includes(timeZone) && <option value={timeZone}>{timeZone}</option>}
-              {COMMON_TIMEZONES.map((tz) => (
+              {[...new Set([timeZone, browserTimeZone(), ...COMMON_TIMEZONES])].map((tz) => (
                 <option key={tz} value={tz}>
                   {tz}
                 </option>

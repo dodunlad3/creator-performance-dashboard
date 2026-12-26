@@ -20,6 +20,7 @@ import com.creatordash.livestream.LivestreamRepository;
 import com.creatordash.user.UserService;
 import com.creatordash.video.Video;
 import com.creatordash.video.VideoRepository;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -149,7 +150,9 @@ public class AnalyticsService {
     public List<GroupPerformance> performanceByDayOfWeek(UUID userId, LocalDate from, LocalDate to) {
         ZoneId zone = zoneOf(userId);
         return groupVideos(videosInRange(userId, from, to, zone),
-                video -> LocalDate.ofInstant(video.getPublishedAt(), zone).getDayOfWeek().name());
+                video -> LocalDate.ofInstant(video.getPublishedAt(), zone).getDayOfWeek().name()).stream()
+                .sorted(Comparator.comparing(group -> DayOfWeek.valueOf(group.name())))
+                .toList();
     }
 
     public List<GroupPerformance> performanceByPostingHour(UUID userId, LocalDate from, LocalDate to) {
@@ -213,8 +216,12 @@ public class AnalyticsService {
 
     PeriodStats periodStats(UUID userId, List<Video> videos, List<Livestream> streams,
                             LocalDate from, LocalDate to) {
+        // Without a count from before the period, growth is measured from the first one
+        // inside it; the followers someone already had are not a gain.
         int followerStart = snapshotRepository
                 .findFirstByUserIdAndSnapshotDateLessThanEqualOrderBySnapshotDateDesc(userId, from.minusDays(1))
+                .or(() -> snapshotRepository
+                        .findFirstByUserIdAndSnapshotDateBetweenOrderBySnapshotDateAsc(userId, from, to))
                 .map(FollowerSnapshot::getFollowerCount).orElse(0);
         int followerEnd = snapshotRepository
                 .findFirstByUserIdAndSnapshotDateLessThanEqualOrderBySnapshotDateDesc(userId, to)

@@ -74,9 +74,16 @@ public class JwtService {
     }
 
     /**
-     * @return token claims, or null when the token is invalid or expired.
+     * @return claims of a valid access token, or null when invalid or expired.
+     * Special-purpose tokens (such as OAuth state, which is visible in URLs) are
+     * signed with the same key and must never authenticate a request.
      */
-    public Claims parseToken(String token) {
+    public Claims parseAccessToken(String token) {
+        Claims claims = parseToken(token);
+        return claims == null || claims.get("purpose") != null ? null : claims;
+    }
+
+    private Claims parseToken(String token) {
         try {
             return Jwts.parser()
                     .verifyWith(key)

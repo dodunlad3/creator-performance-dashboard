@@ -18,6 +18,9 @@ public interface FollowerSnapshotRepository extends JpaRepository<FollowerSnapsh
     Optional<FollowerSnapshot> findFirstByUserIdAndSnapshotDateLessThanEqualOrderBySnapshotDateDesc(
             UUID userId, LocalDate date);
 
+    Optional<FollowerSnapshot> findFirstByUserIdAndSnapshotDateBetweenOrderBySnapshotDateAsc(
+            UUID userId, LocalDate from, LocalDate to);
+
     Optional<FollowerSnapshot> findFirstByUserIdOrderBySnapshotDateDesc(UUID userId);
 
     void deleteAllByUserIdAndDemoTrue(UUID userId);

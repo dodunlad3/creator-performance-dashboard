@@ -16,6 +16,10 @@ public record RegisterRequest(
 
         @NotBlank(message = "Display name is required")
         @Size(max = 100, message = "Display name must be at most 100 characters")
-        String displayName
+        String displayName,
+
+        /** Optional IANA zone detected by the browser; falls back to UTC. */
+        @Size(max = 60, message = "Time zone must be at most 60 characters")
+        String timeZone
 ) {
 }

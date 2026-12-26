@@ -32,7 +32,7 @@ public class FollowerSnapshotService {
         FollowerSnapshot snapshot = snapshotRepository
                 .findByUserIdAndSnapshotDate(userId, request.snapshotDate())
                 .map(existing -> {
-                    existing.setFollowerCount(request.followerCount());
+                    existing.recordCount(request.followerCount());
                     return existing;
                 })
                 .orElseGet(() -> snapshotRepository.save(

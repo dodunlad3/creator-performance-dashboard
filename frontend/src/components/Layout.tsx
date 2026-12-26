@@ -72,7 +72,7 @@ export default function Layout() {
       </aside>
 
       {/* Mobile header */}
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-edge bg-panel/60 px-4 py-3 lg:hidden">
           <p className="text-base font-bold text-slate-100">
             Creator<span className="text-accent">Dash</span>

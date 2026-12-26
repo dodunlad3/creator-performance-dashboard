@@ -13,6 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { analyticsApi } from '../api/endpoints';
+import { useAuth } from '../auth/AuthContext';
 import RangePicker from '../components/RangePicker';
 import { Badge, Card, ErrorState, Spinner } from '../components/ui';
 import { formatMinutes } from '../lib/calc';
@@ -35,8 +36,9 @@ function LowSampleNote() {
 }
 
 export default function AnalyticsPage() {
+  const timeZone = useAuth().user?.timeZone;
   const [preset, setPreset] = useState<RangePreset>('90d');
-  const [range, setRange] = useState<DateRange>(() => rangeForPreset('90d'));
+  const [range, setRange] = useState<DateRange>(() => rangeForPreset('90d', timeZone));
   const { from, to } = range;
 
   const engagement = useQuery({
@@ -85,7 +87,7 @@ export default function AnalyticsPage() {
             Where your content performs — and where the data is too thin to say.
           </p>
         </div>
-        <RangePicker
+        <RangePicker timeZone={timeZone}
           preset={preset}
           range={range}
           onChange={(nextPreset, nextRange) => {

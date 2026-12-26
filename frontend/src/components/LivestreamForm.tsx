@@ -4,11 +4,13 @@ import { ApiError } from '../api/client';
 import type { Livestream, LivestreamInput, Platform } from '../api/types';
 import { PLATFORMS } from '../api/types';
 import { durationMinutes, formatMinutes } from '../lib/calc';
+import { todayInZone } from '../lib/dateRange';
 import { Button, Field, Input, Select, Textarea } from './ui';
 
 interface LivestreamFormProps {
   initial?: Livestream;
   defaultPlatform: Platform;
+  timeZone?: string;
   onSubmit: (input: LivestreamInput) => Promise<void>;
   onCancel: () => void;
 }
@@ -16,11 +18,12 @@ interface LivestreamFormProps {
 export default function LivestreamForm({
   initial,
   defaultPlatform,
+  timeZone,
   onSubmit,
   onCancel,
 }: LivestreamFormProps) {
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [streamDate, setStreamDate] = useState(initial?.streamDate ?? new Date().toISOString().slice(0, 10));
+  const [streamDate, setStreamDate] = useState(initial?.streamDate ?? todayInZone(timeZone));
   const [startTime, setStartTime] = useState(initial?.startTime?.slice(0, 5) ?? '');
   const [endTime, setEndTime] = useState(initial?.endTime?.slice(0, 5) ?? '');
   const [manualDuration, setManualDuration] = useState(

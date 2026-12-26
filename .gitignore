@@ -10,6 +10,7 @@
 backend/target/
 frontend/dist/
 frontend/coverage/
+*.tsbuildinfo
 
 # Dependencies
 node_modules/

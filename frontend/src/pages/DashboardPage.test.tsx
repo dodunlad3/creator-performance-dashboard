@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from './DashboardPage';
 
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { timeZone: 'UTC' } }) }));
+
 const SUMMARY = {
   totalFollowers: 2450,
   current: {

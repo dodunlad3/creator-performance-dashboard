@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * RestClient-based implementation of TikTok's OAuth and Display API.
@@ -31,8 +33,13 @@ public class TikTokApiClient implements TikTokApi {
     private final TikTokProperties properties;
     private final ObjectMapper objectMapper;
 
+    @Autowired
     public TikTokApiClient(TikTokProperties properties, ObjectMapper objectMapper) {
-        this.restClient = RestClient.builder().baseUrl(BASE_URL).build();
+        this(properties, objectMapper, RestClient.builder());
+    }
+
+    TikTokApiClient(TikTokProperties properties, ObjectMapper objectMapper, RestClient.Builder builder) {
+        this.restClient = builder.baseUrl(BASE_URL).build();
         this.properties = properties;
         this.objectMapper = objectMapper;
     }
@@ -72,6 +79,8 @@ public class TikTokApiClient implements TikTokApi {
                 throw new TikTokApiException("TikTok token request failed (" + detail + ")");
             }
             return response;
+        } catch (RestClientResponseException ex) {
+            throw new TikTokApiException("TikTok token request failed (" + describeError(ex) + ")", ex);
         } catch (RestClientException ex) {
             throw new TikTokApiException("TikTok token endpoint unreachable", ex);
         }
@@ -138,11 +147,32 @@ public class TikTokApiClient implements TikTokApi {
         }
     }
 
+    /**
+     * TikTok explains 4xx/5xx responses in the body: {error: {code, message}} on the
+     * Display API, {error, error_description} on the OAuth endpoints.
+     */
+    private String describeError(RestClientResponseException ex) {
+        String status = "HTTP " + ex.getStatusCode().value();
+        try {
+            JsonNode root = objectMapper.readTree(ex.getResponseBodyAsString());
+            JsonNode error = root.path("error");
+            String code = error.isObject() ? error.path("code").asText("") : error.asText("");
+            String message = error.isObject()
+                    ? error.path("message").asText("")
+                    : root.path("error_description").asText("");
+            return code.isEmpty() ? status : code + " - " + message;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException parseFailure) {
+            return status;
+        }
+    }
+
     /** Executes a Display API call and unwraps the {data, error} envelope. */
     private JsonNode getData(java.util.function.Supplier<String> call) {
         String raw;
         try {
             raw = call.get();
+        } catch (RestClientResponseException ex) {
+            throw new TikTokApiException("TikTok API error: " + describeError(ex), ex);
         } catch (RestClientException ex) {
             throw new TikTokApiException("TikTok API unreachable", ex);
         }

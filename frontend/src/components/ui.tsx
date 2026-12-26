@@ -72,7 +72,7 @@ export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-xl border border-edge bg-panel p-5 ${className}`}>{children}</div>
+    <div className={`min-w-0 rounded-xl border border-edge bg-panel p-5 ${className}`}>{children}</div>
   );
 }
 

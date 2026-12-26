@@ -61,7 +61,7 @@ class AuthServiceTest {
         when(jwtService.generateAccessToken(any(), anyString())).thenReturn("access-token");
 
         AuthResponse response = authService.register(
-                new RegisterRequest("Dan@Example.com ", "secret-password", "Dan"));
+                new RegisterRequest("Dan@Example.com ", "secret-password", "Dan", null));
 
         assertThat(response.accessToken()).isEqualTo("access-token");
         assertThat(response.refreshToken()).isNotBlank();
@@ -76,7 +76,7 @@ class AuthServiceTest {
         when(userRepository.existsByEmailIgnoreCase("dan@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.register(
-                new RegisterRequest("dan@example.com", "secret-password", "Dan")))
+                new RegisterRequest("dan@example.com", "secret-password", "Dan", null)))
                 .isInstanceOf(ConflictException.class);
         verify(userRepository, never()).save(any());
     }
